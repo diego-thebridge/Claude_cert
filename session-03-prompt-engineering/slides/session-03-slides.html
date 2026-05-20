@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 3 — Prompt Engineering y Structured Output</title>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --fg: #1f1d1a;
+    --muted: #6b6660;
+    --accent: #c15f3c;
+    --accent-soft: #f3e4dd;
+    --code-bg: #f0ece6;
+    --border: #e3ddd3;
+    --ok: #3c7a4e;
+    --warn: #b5683a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    overflow: hidden;
+  }
+  .deck { height: 100vh; width: 100vw; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6vh 8vw;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+  .slide h1 {
+    font-size: 2.6rem; line-height: 1.15; letter-spacing: -0.02em;
+    margin-bottom: 0.6rem;
+  }
+  .slide h2 {
+    font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.015em;
+    margin-bottom: 1.2rem; color: var(--fg);
+  }
+  .slide h2 .num {
+    display: inline-block; font-size: 0.95rem; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 0.15em 0.6em; border-radius: 0.4em; margin-right: 0.6em;
+    vertical-align: middle; letter-spacing: 0;
+  }
+  .slide p { font-size: 1.2rem; line-height: 1.55; margin-bottom: 0.8rem; color: var(--fg); }
+  .slide p.lead { font-size: 1.35rem; color: var(--muted); }
+  .slide ul, .slide ol { margin: 0.4rem 0 0.8rem 1.4rem; }
+  .slide li { font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.5rem; }
+  .slide li strong { color: var(--fg); }
+  .slide .sub { color: var(--muted); font-size: 1.05rem; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0.6rem 0 1rem;
+    font-size: 1.05rem;
+  }
+  th, td {
+    text-align: left; padding: 0.55em 0.9em;
+    border-bottom: 1px solid var(--border);
+  }
+  th { font-weight: 700; color: var(--fg); border-bottom: 2px solid var(--border); }
+  td { color: var(--fg); }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 0.3em;
+    font-size: 0.92em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 0.6em; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem;
+    overflow: auto; font-size: 0.95rem; line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; font-size: 0.98rem; }
+  .cols { display: flex; gap: 2.5rem; }
+  .cols > div { flex: 1; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 0.7rem 1rem; border-radius: 0 0.4em 0.4em 0;
+    font-size: 1.05rem; margin: 0.6rem 0;
+  }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .slide.title { align-items: flex-start; }
+  .slide.title h1 { font-size: 3.2rem; }
+  .slide.title .meta { font-size: 1.2rem; color: var(--muted); margin-top: 1rem; }
+  .slide.title .kicker {
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 1rem;
+  }
+  .chrome {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.5rem 1.2rem; font-size: 0.8rem; color: var(--muted);
+    pointer-events: none;
+  }
+  .progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--accent); transition: width 0.18s ease; z-index: 10;
+  }
+  .counter { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 0.75rem; }
+  @media print {
+    body { overflow: visible; }
+    .slide {
+      display: flex !important; opacity: 1 !important;
+      position: relative; page-break-after: always; height: 100vh;
+    }
+    .chrome, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide title active">
+    <div class="kicker">Claude Certified Architect · Programa de equipo</div>
+    <h1>Sesión 3<br>Prompt Engineering y Structured Output</h1>
+    <p class="meta">Domain 4 (20% del exam) · 120 min · Hoy construimos un pipeline de extracción</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2><span class="num">02</span>Objetivos de la sesión</h2>
+    <p>Al terminar sabrás:</p>
+    <ul>
+      <li>Forzar output estructurado con <code>tool_use</code> + JSON schema.</li>
+      <li>Configurar <code>tool_choice</code> (auto / any / forced).</li>
+      <li>Diseñar schemas: <strong>required vs nullable</strong>, enums con "other" y "unclear".</li>
+      <li>Aplicar <strong>few-shot prompting</strong> para casos ambiguos.</li>
+      <li>Escribir <strong>criterios explícitos</strong> en lugar de instrucciones vagas.</li>
+      <li>Implementar <strong>validation-retry loops</strong>.</li>
+      <li>Decidir entre API síncrona y <strong>Message Batches API</strong>.</li>
+    </ul>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2><span class="num">03</span><code>tool_use</code> + JSON schema = output estructurado fiable</h2>
+    <p><code>tool_use</code> con un JSON schema es <strong>la forma más fiable</strong> de obtener output estructurado:</p>
+    <ul>
+      <li><span class="ok">✓</span> Garantiza JSON sintácticamente válido (sin comas finales, sin comillas rotas).</li>
+      <li><span class="ok">✓</span> Garantiza la estructura del schema (los <code>required</code> están presentes).</li>
+      <li><span class="warn">✗</span> NO garantiza corrección semántica (los valores pueden estar mal).</li>
+    </ul>
+    <div class="callout">
+      Errores de <strong>sintaxis</strong> → eliminados por <code>tool_use</code>.<br>
+      Errores <strong>semánticos</strong> (totales que no suman, valor en campo equivocado) → necesitan validación + retry.
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2><span class="num">04</span><code>tool_choice</code> — las 3 opciones</h2>
+    <table>
+      <tr><th>Valor</th><th>Comportamiento</th><th>Cuándo</th></tr>
+      <tr><td><code>{"type": "auto"}</code></td><td>El modelo decide si llama tool o responde texto</td><td>Default general</td></tr>
+      <tr><td><code>{"type": "any"}</code></td><td>DEBE llamar alguna tool, elige cuál</td><td>Garantizar output estructurado con varias tools</td></tr>
+      <tr><td><code>{"type": "tool", "name": "X"}</code></td><td>DEBE llamar la tool X</td><td>Forzar un primer paso / una extracción concreta</td></tr>
+    </table>
+    <p class="sub">Para el pipeline de hoy: solo hay una extraction tool y queremos garantizarla → <strong>forced</strong>.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2><span class="num">05</span>Diseño de schema — las 4 reglas</h2>
+    <ol>
+      <li><strong>Required vs optional:</strong> marca required SOLO lo que SIEMPRE está disponible. Un campo required fuerza al modelo a inventar valores cuando el dato falta.</li>
+      <li><strong>Nullable:</strong> <code>"type": ["string", "null"]</code> para info que puede no estar. El modelo devuelve <code>null</code> en vez de alucinar.</li>
+      <li><strong>Enum con "other" + detail:</strong> añade <code>"other"</code> + un campo detalle para no perder datos fuera de tus categorías.</li>
+      <li><strong>Enum con "unclear":</strong> para casos donde el modelo no puede elegir con confianza. Un <code>"unclear"</code> honesto es mejor que una categoría equivocada.</li>
+    </ol>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2><span class="num">06</span>Few-shot prompting</h2>
+    <p>2-4 ejemplos input/output en el prompt. <strong>Más efectivo que las descripciones de texto.</strong></p>
+    <ul>
+      <li>Una instrucción vaga ("sé más preciso") se interpreta de mil formas.</li>
+      <li>Un ejemplo muestra sin ambigüedad el formato y la lógica de decisión.</li>
+      <li>El modelo <strong>generaliza</strong> el patrón a casos nuevos — no solo repite los ejemplos.</li>
+    </ul>
+    <p class="sub">Especialmente potente para: casos ambiguos, formatos variados de documento, mediciones informales ("dos puñados de arroz" → "~100g").</p>
+    <div class="callout"><strong>Clave para el exam:</strong> cada few-shot example debe mostrar el <em>razonamiento</em>, no solo el resultado.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2><span class="num">07</span>Criterios explícitos vs instrucciones vagas</h2>
+    <div class="cols">
+      <div>
+        <p><strong class="warn">Vago (no funciona):</strong></p>
+        <pre><code>Revisa los comentarios del código.
+Sé conservador, reporta solo
+lo de alta confianza.</code></pre>
+      </div>
+      <div>
+        <p><strong class="ok">Explícito (funciona):</strong></p>
+        <pre><code>Marca un comentario como
+problemático SOLO si:
+1. Contradice el código real.
+2. Referencia función/var inexistente.
+3. TODO sobre bug ya arreglado.
+NO marques: estilo, wording menor.</code></pre>
+      </div>
+    </div>
+    <p class="sub">"Conservador" no es un criterio. Una lista de condiciones verificables sí.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2><span class="num">08</span>Validation-retry loops</h2>
+    <pre><code>1. Extraer datos del documento
+2. Validar (Pydantic, JSON Schema, reglas de negocio)
+3. Si hay error → retry con contexto:
+   - El documento original
+   - La extracción anterior (incorrecta)
+   - El error específico: "Field 'total'=150 pero sum(items)=145. Re-revisa."</code></pre>
+    <p><strong class="ok">El retry FUNCIONA para:</strong> errores de formato, errores estructurales, inconsistencias aritméticas (el modelo puede re-verificar).</p>
+    <p><strong class="warn">El retry NO ayuda si:</strong> la información simplemente no está en el documento source.</p>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2><span class="num">09</span>Pydantic — validación semántica</h2>
+    <p>Pydantic valida los valores DESPUÉS de recibir el JSON de Claude:</p>
+    <ul>
+      <li><strong>Validación estructural:</strong> tipos, requiredness, enums (en código).</li>
+      <li><strong>Validación semántica:</strong> validators custom — "la suma de items = total", "start_date &lt; end_date", "submission_reference tiene formato SUB_XXX".</li>
+      <li><strong>Validate-retry loops:</strong> si Pydantic falla, construyes el mensaje de error y re-prompteas a Claude con ese contexto.</li>
+      <li><strong>Genera JSON Schema:</strong> los modelos Pydantic pueden generar el schema para <code>tool_use</code> — una sola fuente de verdad.</li>
+    </ul>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2><span class="num">10</span>Message Batches API</h2>
+    <table>
+      <tr><th>Característica</th><th>Valor</th></tr>
+      <tr><td>Ahorro de coste</td><td><strong>50%</strong></td></tr>
+      <tr><td>Ventana de procesamiento</td><td>hasta 24h</td></tr>
+      <tr><td>SLA de latencia</td><td><span class="warn">ninguno garantizado</span></td></tr>
+      <tr><td>Multi-turn tool calling</td><td><span class="warn">❌ no</span> soportado en una request</td></tr>
+      <tr><td>Correlación request/response</td><td>campo <code>custom_id</code></td></tr>
+    </table>
+    <div class="callout"><strong>Úsala para:</strong> trabajos no bloqueantes y tolerantes a latencia (reportes nocturnos, auditorías semanales). <strong>NO para:</strong> workflows bloqueantes (checks pre-merge).</div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2><span class="num">11</span>Multi-pass review</h2>
+    <p><strong>Self-review tiene límites:</strong> el modelo que generó el código retiene su contexto de razonamiento y es menos probable que cuestione sus propias decisiones.</p>
+    <ul>
+      <li><strong>Instancia independiente</strong> (sin el contexto de generación) es más efectiva detectando bugs sutiles que cualquier instrucción de "revísate".</li>
+      <li><strong>Multi-pass:</strong> dividir reviews grandes en pasadas per-file (issues locales) + una pasada de integración (cross-file) → evita la dilución de atención.</li>
+    </ul>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2><span class="num">12</span>Hands-on (55 min)</h2>
+    <p>Construir el pipeline de extracción del capstone:</p>
+    <ol>
+      <li><strong>TODO 1</strong> — diseñar el JSON schema (required/nullable/enums).</li>
+      <li><strong>TODO 2</strong> — configurar <code>tool_choice</code> forzado.</li>
+      <li><strong>TODO 3</strong> — implementar el loop de validation-retry con Pydantic.</li>
+      <li><strong>Extra</strong> — añadir 2 few-shot examples para casos ambiguos.</li>
+    </ol>
+    <p class="sub">Cuando los 7 tests pasen, terminado. Instrucciones en <code>starter/README.md</code>.</p>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2><span class="num">13</span>Cierre</h2>
+    <p><span class="ok">✓</span> <code>tool_use</code> + JSON schema para output estructurado fiable.</p>
+    <p><span class="ok">✓</span> <code>tool_choice</code>: auto / any / forced.</p>
+    <p><span class="ok">✓</span> Diseño de schema: nullable, enums con "unclear".</p>
+    <p><span class="ok">✓</span> Few-shot y criterios explícitos.</p>
+    <p><span class="ok">✓</span> Validation-retry con Pydantic.</p>
+    <p><span class="ok">✓</span> Cuándo usar la Batch API.</p>
+    <div class="callout"><strong>Pre-work para Sesión 4 (multi-agente):</strong> Capítulos 3 (§3.3-3.5), 8, 10, 12 de la guía companion + Q1-Q15.</div>
+  </section>
+
+</div>
+
+<div class="chrome">
+  <span class="hint">← → o barra espaciadora para navegar · F para pantalla completa</span>
+  <span class="counter" id="counter">1 / 13</span>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var idx = 0;
+    var progress = document.getElementById('progress');
+    var counter = document.getElementById('counter');
+
+    function render() {
+      slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
+      progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+      counter.textContent = (idx + 1) + ' / ' + slides.length;
+      if (location.hash !== '#' + (idx + 1)) {
+        history.replaceState(null, '', '#' + (idx + 1));
+      }
+    }
+    function go(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      render();
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'Home') { go(0); }
+      else if (e.key === 'End') { go(slides.length - 1); }
+      else if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      var x = e.clientX / window.innerWidth;
+      if (x > 0.5) go(idx + 1); else go(idx - 1);
+    });
+    var fromHash = parseInt((location.hash || '').replace('#', ''), 10);
+    if (fromHash >= 1 && fromHash <= slides.length) idx = fromHash - 1;
+    render();
+  })();
+</script>
+</body>
+</html>

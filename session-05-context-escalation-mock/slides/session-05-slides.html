@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 5 — Contexto, Escalación, Conversational + Mock Exam</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1f1d1a; --muted: #6b6660;
+    --accent: #c15f3c; --accent-soft: #f3e4dd;
+    --code-bg: #f0ece6; --border: #e3ddd3;
+    --ok: #3c7a4e; --warn: #b5683a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); overflow: hidden; }
+  .deck { height: 100vh; width: 100vw; position: relative; }
+  .slide { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 6vh 8vw; opacity: 0; transition: opacity 0.18s ease; }
+  .slide.active { display: flex; opacity: 1; }
+  .slide h1 { font-size: 2.6rem; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+  .slide h2 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.015em; margin-bottom: 1.2rem; }
+  .slide h2 .num { display: inline-block; font-size: 0.95rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 0.15em 0.6em; border-radius: 0.4em; margin-right: 0.6em; vertical-align: middle; letter-spacing: 0; }
+  .slide p { font-size: 1.2rem; line-height: 1.55; margin-bottom: 0.8rem; }
+  .slide p.lead { font-size: 1.35rem; color: var(--muted); }
+  .slide ul, .slide ol { margin: 0.4rem 0 0.8rem 1.4rem; }
+  .slide li { font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.5rem; }
+  .slide .sub { color: var(--muted); font-size: 1.05rem; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6rem 0 1rem; font-size: 1.05rem; }
+  th, td { text-align: left; padding: 0.55em 0.9em; border-bottom: 1px solid var(--border); }
+  th { font-weight: 700; border-bottom: 2px solid var(--border); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 0.3em; font-size: 0.92em; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.6em; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem; overflow: auto; font-size: 0.95rem; line-height: 1.45; }
+  pre code { background: none; padding: 0; font-size: 0.98rem; }
+  .cols { display: flex; gap: 2.5rem; }
+  .cols > div { flex: 1; }
+  .callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.7rem 1rem; border-radius: 0 0.4em 0.4em 0; font-size: 1.05rem; margin: 0.6rem 0; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .slide.title { align-items: flex-start; }
+  .slide.title h1 { font-size: 3.2rem; }
+  .slide.title .meta { font-size: 1.2rem; color: var(--muted); margin-top: 1rem; }
+  .slide.title .kicker { font-size: 1rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  .chrome { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1.2rem; font-size: 0.8rem; color: var(--muted); pointer-events: none; }
+  .progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); transition: width 0.18s ease; z-index: 10; }
+  .counter { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 0.75rem; }
+  .big-stat { font-size: 2.2rem; font-weight: 700; color: var(--accent); margin: 0.2rem 0; }
+  .stat-grid { display: flex; gap: 2.5rem; margin: 1rem 0; }
+  .stat-grid > div { flex: 1; }
+  .stat-grid .label { font-size: 1rem; color: var(--muted); }
+  @media print {
+    body { overflow: visible; }
+    .slide { display: flex !important; opacity: 1 !important; position: relative; page-break-after: always; height: 100vh; }
+    .chrome, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide title active">
+    <div class="kicker">Claude Certified Architect · La última sesión</div>
+    <h1>Sesión 5<br>Contexto, Escalación,<br>Conversational + Mock Exam</h1>
+    <p class="meta">Domain 5 + Scenario 7 · 120 min · El simulacro final antes del examen real</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2><span class="num">02</span>Objetivos de la sesión final</h2>
+    <p>Al terminar sabrás:</p>
+    <ul>
+      <li>Implementar <strong>case facts persistentes</strong> que sobreviven a la summarization.</li>
+      <li>Diseñar <strong>criterios de escalación explícitos</strong> con few-shot (no sentiment, no confidence scores).</li>
+      <li>Manejar <strong>instruction drift</strong> y conversaciones largas (Scenario 7).</li>
+      <li>Medir tu progreso con el <strong>mock exam final</strong>.</li>
+    </ul>
+    <p class="sub">Es la última sesión: menos hands-on (30 min), más mock exam (45 min + walkthrough).</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2><span class="num">03</span>Case facts persistentes</h2>
+    <p class="lead">Los hechos transaccionales (IDs, montos, fechas, concerns) NO viven en el summary — viven en un <strong>bloque persistente</strong>.</p>
+    <pre><code>=== CASE FACTS (do NOT summarize away) ===
+Students under review: STU_001, STU_003
+Submissions: SUB_101, SUB_103
+Original request: "Revisa los proyectos finales..."
+Deadlines: viernes 30 de mayo
+Instructor concerns:
+  - posible plagio en SUB_103
+=== END CASE FACTS ===</code></pre>
+    <p class="sub">Este bloque se inyecta en CADA prompt, fuera del summary. Sobrevive a <code>/compact</code> y a la summarization progressive.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2><span class="num">04</span>Escalación — la triada de distractores</h2>
+    <p>El exam te ofrece SIEMPRE estos tres como distractores. Los tres están mal:</p>
+    <table>
+      <tr><th>Distractor</th><th>Por qué falla</th></tr>
+      <tr><td><strong class="warn">Sentiment analysis</strong></td><td>El sentiment no correlaciona con la complejidad. Escalas casos triviales con frustración y NO escalas casos difíciles con tono neutral.</td></tr>
+      <tr><td><strong class="warn">Self-reported confidence</strong></td><td>El LLM está mal calibrado, especialmente en casos hard donde más lo necesitarías.</td></tr>
+      <tr><td><strong class="warn">Classifier ML</strong></td><td>Over-engineered. Requiere labeled data e infra cuando la prompt optimization aún no se ha intentado.</td></tr>
+    </table>
+    <div class="callout"><strong>La respuesta canónica:</strong> criterios explícitos verificables + few-shot examples con razonamiento.</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2><span class="num">05</span>Hook vs prompt — la regla mnemónica</h2>
+    <p class="lead"><strong>Si la regla cuesta dinero (o datos, o compliance), hookéala.</strong></p>
+    <table>
+      <tr><th>Caso</th><th>Mecanismo</th></tr>
+      <tr><td>Verificar identidad antes de operación financiera</td><td>hook (PreToolUse)</td></tr>
+      <tr><td>Bloquear refund &gt; $500 sin aprobación</td><td>hook</td></tr>
+      <tr><td>Exigir handoff completo antes de escalar</td><td>hook</td></tr>
+      <tr><td>Cuándo escalar vs resolver</td><td>prompt + few-shot</td></tr>
+      <tr><td>Tono al cliente</td><td>prompt</td></tr>
+    </table>
+    <p class="sub">Prompts = probabilísticos (tasa de fallo no-cero). Hooks = determinísticos.</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2><span class="num">06</span>Conversational AI — Scenario 7</h2>
+    <p>El examen puede contener un 7º scenario sobre <strong>arquitectura de sistemas conversacionales</strong>. Conceptos clave:</p>
+    <ul>
+      <li><strong>API stateless:</strong> el modelo no recuerda nada entre llamadas. Tú mandas la history completa en cada request.</li>
+      <li><strong>Instruction drift:</strong> tras 10-15 turnos, el modelo empieza a desviarse del system prompt — porque los assistant turns acumulados diluyen su influencia.</li>
+      <li><strong>Hybrid token reduction:</strong> extract critical structured + summarize general + verbatim recent. NO sliding window puro.</li>
+      <li><strong>Preferencias contradictorias:</strong> surface y clarify, no asumir.</li>
+    </ul>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2><span class="num">07</span>Instruction drift — mitigaciones</h2>
+    <p>El modelo deriva del system prompt en conversaciones largas. Lo que SÍ funciona:</p>
+    <ul>
+      <li><strong>Inyección periódica</strong> de mensajes user que refuerzan las guidelines en breakpoints (cada 4-5 turnos).</li>
+      <li><strong>Few-shot examples</strong> en el system prompt (más resistentes al drift que rules declarativas).</li>
+      <li><strong>Case facts block</strong> que vuelve a recordar restricciones críticas en cada turno.</li>
+    </ul>
+    <p>Lo que NO funciona:</p>
+    <ul>
+      <li><strong class="warn">Mover guidelines al primer mensaje user.</strong> Reduce su autoridad.</li>
+      <li><strong class="warn">Empezar conversación nueva.</strong> Destruye contexto.</li>
+      <li><strong class="warn">Validación post-respuesta.</strong> Es corrective, no preventive — y caro.</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2><span class="num">08</span>Hybrid token reduction</h2>
+    <p>Conversación de 78k tokens cocinando con un usuario que mencionó alergias hace 30 turnos. ¿Cómo reducir tokens sin perder lo crítico?</p>
+    <p><strong class="ok">Approach correcto (hybrid):</strong></p>
+    <ol>
+      <li><strong>Extract</strong> lo crítico (alergias, cantidades, preferencias) a un bloque estructurado.</li>
+      <li><strong>Summarize</strong> la discusión general.</li>
+      <li><strong>Keep verbatim</strong> los exchanges recientes (para coherencia conversacional).</li>
+    </ol>
+    <p><strong class="warn">Approaches malos:</strong></p>
+    <ul>
+      <li>Resumir TODA la conversación → pierdes precisión sobre alergias.</li>
+      <li>Mantener solo los últimos 20k tokens → tiras las alergias por la borda.</li>
+      <li>Vector search externo → overkill para una sesión cocina.</li>
+    </ul>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2><span class="num">09</span>Preferencias contradictorias del usuario</h2>
+    <p>El usuario en turno 3 dijo "tengo baja tolerancia al riesgo". En turno 12 dijo "quiero maximizar mis returns". Ahora pregunta: "¿en qué invierto?"</p>
+    <p>Las preferencias son <strong>directamente contradictorias</strong>.</p>
+    <div class="cols">
+      <div>
+        <p><strong class="warn">Mal:</strong></p>
+        <ul>
+          <li>Promedia y recomienda un portfolio balanceado.</li>
+          <li>Sigue la preferencia más reciente.</li>
+          <li>Da recomendaciones para ambos escenarios.</li>
+        </ul>
+      </div>
+      <div>
+        <p><strong class="ok">Bien:</strong></p>
+        <ul>
+          <li>Surface la contradicción.</li>
+          <li>Pregunta cuál prioridad importa más.</li>
+          <li>Solo después de aclarar, recomienda.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2><span class="num">10</span>Hands-on rápido (30 min)</h2>
+    <p>Endurecer el capstone con 3 piezas en <code>reliability.py</code>:</p>
+    <ol>
+      <li><strong>TODO 1 — <code>extract_case_facts</code></strong> (15 min): regex + lectura de conversación → bloque estructurado.</li>
+      <li><strong>TODO 2 — <code>escalation_handoff_hook</code></strong> (10 min): bloquea escalaciones sin handoff completo.</li>
+      <li><strong>TODO 3 — <code>ESCALATION_CRITERIA</code></strong> (5 min): criterios explícitos + 2-3 few-shot.</li>
+    </ol>
+    <p class="sub">Pytest tests/test_reliability.py -v cuando termines.</p>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2><span class="num">11</span>Mock exam final (45 min)</h2>
+    <div class="stat-grid">
+      <div><div class="big-stat">30</div><div class="label">preguntas</div></div>
+      <div><div class="big-stat">45</div><div class="label">minutos</div></div>
+      <div><div class="big-stat">22 / 30</div><div class="label">para aprobar (~720)</div></div>
+    </div>
+    <ul>
+      <li><strong>Individual</strong>, sin discusión, sin internet, sin material.</li>
+      <li>Cubre los 6 scenarios (5 preguntas cada uno).</li>
+      <li>Si te bloquea una pregunta, sáltala y vuelve. NO hay penalización por adivinar.</li>
+    </ul>
+    <p class="sub">El walkthrough en grupo viene después. Hoy es el simulacro más cercano al examen real.</p>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2><span class="num">12</span>Walkthrough (15 min)</h2>
+    <p>Pregunta a pregunta del 1 al 30:</p>
+    <ul>
+      <li>Voto a mano alzada (A/B/C/D).</li>
+      <li>Si hay consenso → siguiente.</li>
+      <li>Si hay disenso → 30-60 seg de discusión: ¿por qué la correcta gana? ¿cuál es la trampa?</li>
+      <li>Si &gt;50% del grupo falló → 1-2 min al patrón conceptual subyacente.</li>
+    </ul>
+    <p class="sub">El valor del walkthrough está en ver las trampas, no en la nota.</p>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2><span class="num">13</span>Tu plan individual (5 min)</h2>
+    <pre><code>Mi score: __ / 30 (~ ___ en escala 100-1000)
+
+Mis 2-3 áreas más débiles:
+  1. __________
+  2. __________
+  3. __________
+
+Plan para los próximos 7-10 días:
+  - Releer cheat-sheets de: __________
+  - Repetir preguntas falladas + 5-10 nuevas (mock #4 personalizado).
+  - NO estudiar material nuevo en las últimas 48h.
+
+Fecha programada del examen real: __________</code></pre>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide title">
+    <div class="kicker">Cierre del programa</div>
+    <h1>Lo habéis conseguido.</h1>
+    <p class="meta">Habéis pasado de "he usado Claude" a tener un sistema multi-agente desplegable en 6 semanas.<br><br>El examen es ahora un trámite que confirma lo que ya sabéis.<br>Suerte, y nos vemos en la retro.</p>
+  </section>
+
+</div>
+
+<div class="chrome">
+  <span class="hint">← → o barra espaciadora para navegar · F para pantalla completa</span>
+  <span class="counter" id="counter">1 / 14</span>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var idx = 0;
+    var progress = document.getElementById('progress');
+    var counter = document.getElementById('counter');
+
+    function render() {
+      slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
+      progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+      counter.textContent = (idx + 1) + ' / ' + slides.length;
+      if (location.hash !== '#' + (idx + 1)) history.replaceState(null, '', '#' + (idx + 1));
+    }
+    function go(n) { idx = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'Home') { go(0); }
+      else if (e.key === 'End') { go(slides.length - 1); }
+      else if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      var x = e.clientX / window.innerWidth;
+      if (x > 0.5) go(idx + 1); else go(idx - 1);
+    });
+    var fromHash = parseInt((location.hash || '').replace('#', ''), 10);
+    if (fromHash >= 1 && fromHash <= slides.length) idx = fromHash - 1;
+    render();
+  })();
+</script>
+</body>
+</html>

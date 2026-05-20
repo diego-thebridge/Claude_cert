@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 4 — Orquestación Multi-Agente</title>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --fg: #1f1d1a;
+    --muted: #6b6660;
+    --accent: #c15f3c;
+    --accent-soft: #f3e4dd;
+    --code-bg: #f0ece6;
+    --border: #e3ddd3;
+    --ok: #3c7a4e;
+    --warn: #b5683a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--fg); overflow: hidden;
+  }
+  .deck { height: 100vh; width: 100vw; position: relative; }
+  .slide {
+    position: absolute; inset: 0; display: none;
+    flex-direction: column; justify-content: center;
+    padding: 6vh 8vw; opacity: 0; transition: opacity 0.18s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+  .slide h1 { font-size: 2.6rem; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+  .slide h2 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.015em; margin-bottom: 1.2rem; }
+  .slide h2 .num {
+    display: inline-block; font-size: 0.95rem; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 0.15em 0.6em; border-radius: 0.4em; margin-right: 0.6em;
+    vertical-align: middle; letter-spacing: 0;
+  }
+  .slide p { font-size: 1.2rem; line-height: 1.55; margin-bottom: 0.8rem; }
+  .slide p.lead { font-size: 1.35rem; color: var(--muted); }
+  .slide ul, .slide ol { margin: 0.4rem 0 0.8rem 1.4rem; }
+  .slide li { font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.5rem; }
+  .slide .sub { color: var(--muted); font-size: 1.05rem; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6rem 0 1rem; font-size: 1.05rem; }
+  th, td { text-align: left; padding: 0.55em 0.9em; border-bottom: 1px solid var(--border); }
+  th { font-weight: 700; border-bottom: 2px solid var(--border); }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 0.3em; font-size: 0.92em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 0.6em; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem;
+    overflow: auto; font-size: 0.95rem; line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; font-size: 0.98rem; }
+  .ascii {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 0.6em; padding: 1rem 1.2rem; margin: 0.4rem 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem; line-height: 1.3; white-space: pre; overflow: auto;
+  }
+  .cols { display: flex; gap: 2.5rem; }
+  .cols > div { flex: 1; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 0.7rem 1rem; border-radius: 0 0.4em 0.4em 0;
+    font-size: 1.05rem; margin: 0.6rem 0;
+  }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .slide.title { align-items: flex-start; }
+  .slide.title h1 { font-size: 3.2rem; }
+  .slide.title .meta { font-size: 1.2rem; color: var(--muted); margin-top: 1rem; }
+  .slide.title .kicker {
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 1rem;
+  }
+  .chrome {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.5rem 1.2rem; font-size: 0.8rem; color: var(--muted); pointer-events: none;
+  }
+  .progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--accent); transition: width 0.18s ease; z-index: 10;
+  }
+  .counter { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 0.75rem; }
+  @media print {
+    body { overflow: visible; }
+    .slide { display: flex !important; opacity: 1 !important; position: relative; page-break-after: always; height: 100vh; }
+    .chrome, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide title active">
+    <div class="kicker">Claude Certified Architect · Programa de equipo</div>
+    <h1>Sesión 4<br>Orquestación Multi-Agente</h1>
+    <p class="meta">Domain 1 avanzado + Domain 5 parcial · 120 min · La sesión más densa del programa</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2><span class="num">02</span>Objetivos de la sesión</h2>
+    <p>Al terminar sabrás:</p>
+    <ul>
+      <li>Convertir un single-agent en sistema <strong>coordinator-subagent</strong>.</li>
+      <li>Implementar <strong>paralelismo via Task tool</strong> en una sola respuesta.</li>
+      <li>Pasar <strong>contexto explícito</strong> (los subagentes no heredan).</li>
+      <li>Implementar <strong>error propagation estructurada</strong> entre agentes.</li>
+      <li>Preservar <strong>provenance</strong> en síntesis multi-fuente.</li>
+    </ul>
+    <p class="sub">Cubre TS 1.2, 1.3, 1.4, 1.6, 5.3, 5.6 — los TS más densos del exam.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2><span class="num">03</span>Arquitectura hub-and-spoke</h2>
+    <div class="ascii">                       ┌─────────────────────┐
+                       │   user request      │
+                       └─────────┬───────────┘
+                                 ▼
+                       ┌─────────────────────┐
+                       │    COORDINATOR      │  decompone · delega · agrega
+                       └────┬────┬────┬──────┘
+                            │    │    │
+                  ┌─────────┘    │    └──────────┐
+                  ▼              ▼               ▼
+            ┌──────────┐   ┌──────────┐   ┌──────────┐
+            │ research │   │  review  │   │synthesis │   subagentes
+            │ subagent │   │ subagent │   │ subagent │   especialistas
+            └──────────┘   └──────────┘   └──────────┘
+              (search)      (validate)      (synth)</div>
+    <p class="sub">El coordinator es el único con visión global. Los subagentes son especialistas aislados.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2><span class="num">04</span>El Task tool — spawn de subagentes</h2>
+    <p>El coordinator delega via una llamada al tool <code>Task</code>:</p>
+    <pre><code>Task(
+  subagent_name = "research",
+  prompt = "Look up student STU_001 — full profile. Include cohort and track."
+)</code></pre>
+    <ul>
+      <li><code>allowedTools</code> del coordinator <strong>debe incluir <code>"Task"</code></strong>. Sin eso, no puede spawnear.</li>
+      <li>El subagente arranca con <strong>contexto aislado</strong> — solo ve el <code>prompt</code> que le pasaste.</li>
+      <li>Cuando termina, su resultado vuelve al coordinator como un tool_result normal.</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2><span class="num">05</span>Context isolation — el concepto contraintuitivo</h2>
+    <p class="lead">Los subagentes <strong>NO heredan</strong> la conversation history del coordinator.</p>
+    <p>Todo lo que el subagente necesite saber tiene que ir <strong>explícito en el prompt</strong> de la Task call:</p>
+    <div class="cols">
+      <div>
+        <p><strong class="warn">Mal:</strong></p>
+        <pre><code>Task(prompt = "Look up
+the student we discussed.")</code></pre>
+        <p class="sub">El subagente no sabe quién.</p>
+      </div>
+      <div>
+        <p><strong class="ok">Bien:</strong></p>
+        <pre><code>Task(prompt = "Look up
+student STU_001 — full
+profile, cohort, track.")</code></pre>
+        <p class="sub">Todo explícito.</p>
+      </div>
+    </div>
+    <div class="callout">Trampa típica del exam: el subagente dice "no tengo contexto" → causa raíz: el coordinator asumió herencia automática que no existe.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2><span class="num">06</span>Paralelismo — la distinción técnica</h2>
+    <p>Para que los subagentes corran <strong>en paralelo</strong>:</p>
+    <div class="cols">
+      <div>
+        <p><strong class="ok">✓ Paralelo</strong></p>
+        <pre><code>response.content = [
+  Task(research, "STU_001"),
+  Task(research, "STU_002"),
+  Task(research, "STU_003"),
+]
+# 1 respuesta, 3 tool_use blocks</code></pre>
+      </div>
+      <div>
+        <p><strong class="warn">✗ Secuencial</strong></p>
+        <pre><code>response_1.content = [Task("STU_001")]
+response_2.content = [Task("STU_002")]
+response_3.content = [Task("STU_003")]
+# 3 respuestas distintas</code></pre>
+      </div>
+    </div>
+    <div class="callout">Múltiples Task calls <strong>en una misma respuesta</strong> del coordinator = paralelo. En respuestas sucesivas = secuencial.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2><span class="num">07</span>Tool scoping per role</h2>
+    <p>Cada subagente tiene su <code>allowed_tools</code> restringido a su rol:</p>
+    <table>
+      <tr><th>Subagente</th><th>Tools</th><th>Por qué</th></tr>
+      <tr><td>research</td><td><code>get_student</code>, <code>lookup_submission</code></td><td>Solo búsqueda</td></tr>
+      <tr><td>review</td><td><code>validate_against_rubric</code></td><td>Solo validación</td></tr>
+      <tr><td>synthesis</td><td>ninguna</td><td>Solo razonamiento</td></tr>
+    </table>
+    <p class="sub">Principio: <strong>least privilege per role</strong>. Con 18 tools en lugar de 4-5, la fiabilidad de selección cae. Y los agentes con tools fuera de su scope tienden a usarlas mal.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2><span class="num">08</span>Error propagation estructurada</h2>
+    <p>Cuando un subagente no puede recovery local, devuelve <strong>structured error</strong> al coordinator:</p>
+    <pre><code>{
+  "failure_type": "timeout",
+  "attempted_query": "Look up STU_004 - full profile",
+  "partial_results": [...],
+  "alternative_approaches": ["narrower scope", "different time window"]
+}</code></pre>
+    <p><strong class="warn">Anti-patterns:</strong></p>
+    <ul>
+      <li>Errores genéricos ("search unavailable") — esconden info que el coordinator necesita.</li>
+      <li>Silent suppression (empty as success) — engaña al coordinator.</li>
+      <li>Propagar exception y matar workflow — desproporcionado para errores recoverable.</li>
+    </ul>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2><span class="num">09</span>Provenance + manejo de conflictos</h2>
+    <p>Cada finding incluye <code>{claim, evidence, source, date}</code>. La síntesis <strong>preserva los mappings</strong>; no los descarta al resumir.</p>
+    <p><strong>Conflictos reales</strong> (mismo periodo, fuentes credibles, datos incompatibles):</p>
+    <ul>
+      <li>Anotar como <strong>contested finding</strong> con atribución de cada fuente.</li>
+      <li>NO elegir arbitrariamente, NO promediar.</li>
+    </ul>
+    <p><strong>Diferencias temporales</strong> (no son conflict):</p>
+    <ul>
+      <li>"$X en 2023 (fuente A); $Y en 2024 (fuente B)" → preservar ambos.</li>
+    </ul>
+    <div class="callout">Matiz fino del exam: si dos fuentes dan cifras distintas, mira las <strong>fechas</strong>. Mismo año = contested. Distinto año = preservación temporal.</div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2><span class="num">10</span>Iterative refinement loops</h2>
+    <p>Tras la primera ronda de delegation y synthesis, el coordinator <strong>evalúa el output</strong> buscando gaps de cobertura.</p>
+    <ul>
+      <li>Si hay gaps → <strong>re-delegar targeted</strong> a los subagentes apropiados con queries específicas.</li>
+      <li>NO redo wholesale: descartar todo y empezar de cero es wasteful y no ataca la causa.</li>
+      <li>Loop hasta cobertura suficiente.</li>
+    </ul>
+    <div class="callout"><strong>Idea fuerza:</strong> iterative refinement es targeted, no wholesale. La opción "redo desde cero" es casi siempre distractor en el exam.</div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2><span class="num">11</span>Hands-on (55 min)</h2>
+    <p>Refactorizar el capstone en multi-agente. Dos TODOs en <code>task_tool.py</code>:</p>
+    <ol>
+      <li><strong>TODO 1 — <code>run_subagent</code></strong> (25 min): loop agentic del subagente. Es el patrón de Sesión 1 con scoped tools + structured errors.</li>
+      <li><strong>TODO 2 — <code>execute_task_calls_parallel</code></strong> (20 min): cambiar de secuencial a paralelo real con ThreadPoolExecutor.</li>
+    </ol>
+    <p class="sub">El coordinator ya está completo en <code>coordinator.py</code>. Tu trabajo orquesta los subagentes.</p>
+    <pre><code>pytest tests/test_multi_agent.py -v</code></pre>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2><span class="num">12</span>Anti-pattern showcase</h2>
+    <p>Veremos en vivo:</p>
+    <ul>
+      <li><code>context_inheritance_assumption.py</code> — el coordinator no pasa el ID del alumno → el subagente pierde el contexto.</li>
+      <li><code>sequential_task_calls.py</code> — comparamos tiempos entre Task calls secuenciales (3x latencia) y paralelas (1x).</li>
+    </ul>
+    <p class="sub">Pregunta de cierre: <em>¿qué patrón mental unifica ambos errores?</em> Respuesta: multi-agent requiere explicitud — nada se hereda automáticamente.</p>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2><span class="num">13</span>Cierre</h2>
+    <p><span class="ok">✓</span> Hub-and-spoke + Task tool.</p>
+    <p><span class="ok">✓</span> Context isolation — contexto explícito en cada Task call.</p>
+    <p><span class="ok">✓</span> Paralelismo via múltiples Task calls en una sola respuesta.</p>
+    <p><span class="ok">✓</span> Tool scoping per role + error propagation estructurada.</p>
+    <p><span class="ok">✓</span> Provenance preservada + iterative refinement targeted.</p>
+    <div class="callout"><strong>Pre-work para Sesión 5 (la última):</strong> Capítulos 9, 11 + Q63-Q70, Q73-Q76. La Sesión 5 incluye el <strong>mock exam final</strong>.</div>
+  </section>
+
+</div>
+
+<div class="chrome">
+  <span class="hint">← → o barra espaciadora para navegar · F para pantalla completa</span>
+  <span class="counter" id="counter">1 / 13</span>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var idx = 0;
+    var progress = document.getElementById('progress');
+    var counter = document.getElementById('counter');
+
+    function render() {
+      slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
+      progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+      counter.textContent = (idx + 1) + ' / ' + slides.length;
+      if (location.hash !== '#' + (idx + 1)) history.replaceState(null, '', '#' + (idx + 1));
+    }
+    function go(n) { idx = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'Home') { go(0); }
+      else if (e.key === 'End') { go(slides.length - 1); }
+      else if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      var x = e.clientX / window.innerWidth;
+      if (x > 0.5) go(idx + 1); else go(idx - 1);
+    });
+    var fromHash = parseInt((location.hash || '').replace('#', ''), 10);
+    if (fromHash >= 1 && fromHash <= slides.length) idx = fromHash - 1;
+    render();
+  })();
+</script>
+</body>
+</html>

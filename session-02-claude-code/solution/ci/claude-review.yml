@@ -1,0 +1,64 @@
+# claude-review.yml — Workflow de CI de referencia (SOLUCIÓN)
+#
+# Va en .github/workflows/claude-review.yml (GitHub Actions).
+# Para GitLab CI el concepto es idéntico, cambia la sintaxis del runner.
+#
+# Punto pedagógico clave: el flag -p. Sin él, el job se cuelga esperando
+# input interactivo. Con él, Claude Code procesa, imprime a stdout, y sale.
+
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  claude-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # necesitamos el historial para el git diff
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run Claude review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # -p (--print): modo no-interactivo. SIN ESTE FLAG EL JOB SE CUELGA.
+          # --output-format json + --json-schema: salida parseable para postear comentarios.
+          claude -p "Review the changes in this PR against .claude/commands/review.md. \
+            Report only real issues (bugs, exam anti-patterns, structural problems). \
+            Output structured findings." \
+            --output-format json \
+            --json-schema '{
+              "type": "object",
+              "properties": {
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "severity": {"type": "string", "enum": ["critical", "high", "medium"]},
+                      "file": {"type": "string"},
+                      "line": {"type": "integer"},
+                      "issue": {"type": "string"},
+                      "suggested_fix": {"type": "string"}
+                    },
+                    "required": ["severity", "file", "issue"]
+                  }
+                }
+              },
+              "required": ["findings"]
+            }' \
+            > review-output.json
+
+      - name: Post findings as PR comments
+        run: |
+          # El JSON estructurado se parsea aquí y se postea como comentarios inline.
+          # (script de posteo omitido por brevedad — el punto es que el output ES parseable
+          #  gracias a --output-format json + --json-schema)
+          cat review-output.json

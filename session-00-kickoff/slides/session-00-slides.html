@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión Inicial — Claude Certified Architect: Programa de equipo</title>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --fg: #1f1d1a;
+    --muted: #6b6660;
+    --accent: #c15f3c;
+    --accent-soft: #f3e4dd;
+    --code-bg: #f0ece6;
+    --border: #e3ddd3;
+    --ok: #3c7a4e;
+    --warn: #b5683a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    overflow: hidden;
+  }
+  .deck { height: 100vh; width: 100vw; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6vh 8vw;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+  .slide h1 {
+    font-size: 2.6rem; line-height: 1.15; letter-spacing: -0.02em;
+    margin-bottom: 0.6rem;
+  }
+  .slide h2 {
+    font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.015em;
+    margin-bottom: 1.2rem; color: var(--fg);
+  }
+  .slide h2 .num {
+    display: inline-block; font-size: 0.95rem; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 0.15em 0.6em; border-radius: 0.4em; margin-right: 0.6em;
+    vertical-align: middle; letter-spacing: 0;
+  }
+  .slide p { font-size: 1.2rem; line-height: 1.55; margin-bottom: 0.8rem; color: var(--fg); }
+  .slide p.lead { font-size: 1.35rem; color: var(--muted); }
+  .slide ul, .slide ol { margin: 0.4rem 0 0.8rem 1.4rem; }
+  .slide li { font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.5rem; }
+  .slide li strong { color: var(--fg); }
+  .slide .sub { color: var(--muted); font-size: 1.05rem; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0.6rem 0 1rem;
+    font-size: 1.05rem;
+  }
+  th, td {
+    text-align: left; padding: 0.55em 0.9em;
+    border-bottom: 1px solid var(--border);
+  }
+  th { font-weight: 700; color: var(--fg); border-bottom: 2px solid var(--border); }
+  td { color: var(--fg); }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 0.3em;
+    font-size: 0.92em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 0.6em; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem;
+    overflow: auto; font-size: 0.95rem; line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; }
+  .cols { display: flex; gap: 2.5rem; }
+  .cols > div { flex: 1; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 0.7rem 1rem; border-radius: 0 0.4em 0.4em 0;
+    font-size: 1.05rem; margin: 0.6rem 0;
+  }
+  .big-stat {
+    font-size: 2.2rem; font-weight: 700; color: var(--accent);
+    margin: 0.2rem 0;
+  }
+  .stat-grid { display: flex; gap: 2.5rem; margin: 1rem 0; }
+  .stat-grid > div { flex: 1; }
+  .stat-grid .label { font-size: 1rem; color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .slide.title { align-items: flex-start; }
+  .slide.title h1 { font-size: 3.2rem; }
+  .slide.title .meta { font-size: 1.2rem; color: var(--muted); margin-top: 1rem; }
+  .slide.title .kicker {
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 1rem;
+  }
+  .chrome {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.5rem 1.2rem; font-size: 0.8rem; color: var(--muted);
+    pointer-events: none;
+  }
+  .progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--accent); transition: width 0.18s ease; z-index: 10;
+  }
+  .counter { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 0.75rem; }
+  @media print {
+    body { overflow: visible; }
+    .slide {
+      display: flex !important; opacity: 1 !important;
+      position: relative; page-break-after: always; height: 100vh;
+    }
+    .chrome, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide title active">
+    <div class="kicker">Sesión Inicial · Kickoff del programa</div>
+    <h1>Claude Certified<br>Architect — Foundations</h1>
+    <p class="meta">Programa de preparación de equipo · 1 sesión inicial + 5 sesiones de trabajo</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2><span class="num">02</span>Por qué esta certificación</h2>
+    <p>La <strong>Claude Certified Architect — Foundations</strong> es la primera certificación oficial de Anthropic (lanzada en marzo 2026).</p>
+    <ul>
+      <li>Nivel <strong>301 — avanzado</strong>: valida que sabes diseñar y desplegar aplicaciones de producción con Claude.</li>
+      <li>Cubre las cuatro tecnologías core: <strong>Claude API, Agent SDK, Claude Code, y MCP</strong>.</li>
+      <li>No es teórica — testea <strong>juicio de arquitecto</strong>: tradeoffs en escenarios reales de producción.</li>
+    </ul>
+    <div class="callout">El examen asume ~6 meses de experiencia práctica. Este programa cierra el gap entre "he usado Claude" y "puedo aprobar el examen".</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2><span class="num">03</span>El examen — formato</h2>
+    <div class="stat-grid">
+      <div><div class="big-stat">60</div><div class="label">preguntas multiple-choice</div></div>
+      <div><div class="big-stat">120</div><div class="label">minutos</div></div>
+      <div><div class="big-stat">720</div><div class="label">para aprobar (escala 100-1000)</div></div>
+    </div>
+    <ul>
+      <li>Proctored (supervisado).</li>
+      <li>Sin penalización por fallar — <strong>contestar todas las preguntas</strong>.</li>
+      <li>5 domains, 6 scenarios — el examen presenta <strong>4 de los 6</strong> elegidos al azar.</li>
+    </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2><span class="num">04</span>Coste y registro</h2>
+    <div class="stat-grid">
+      <div><div class="big-stat">$99</div><div class="label">por intento</div></div>
+      <div><div class="big-stat">Gratis</div><div class="label">para los primeros 5.000 empleados de empresas del Claude Partner Network</div></div>
+    </div>
+    <p><strong>Cómo registrarse:</strong></p>
+    <ol>
+      <li>Bridge se une al <strong>Claude Partner Network</strong> (es gratis unirse).</li>
+      <li>Cada empleado se registra al examen vía el portal de <strong>Anthropic Academy / Skilljar</strong>.</li>
+      <li>Programamos las fechas de examen para <strong>5-10 días después de la Sesión 5</strong>.</li>
+    </ol>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2><span class="num">05</span>Los 5 domains del examen</h2>
+    <table>
+      <tr><th>Domain</th><th>Peso</th></tr>
+      <tr><td>1. Agentic Architecture &amp; Orchestration</td><td><strong>27%</strong></td></tr>
+      <tr><td>2. Tool Design &amp; MCP Integration</td><td>18%</td></tr>
+      <tr><td>3. Claude Code Configuration &amp; Workflows</td><td>20%</td></tr>
+      <tr><td>4. Prompt Engineering &amp; Structured Output</td><td>20%</td></tr>
+      <tr><td>5. Context Management &amp; Reliability</td><td>15%</td></tr>
+    </table>
+    <p class="sub">El programa dedica una sesión a cada bloque de domains, con D1 (el más pesado) repartido entre la Sesión 1 y la Sesión 4.</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2><span class="num">06</span>Los scenarios</h2>
+    <p>El examen plantea preguntas dentro de <strong>scenarios</strong> de producción reales:</p>
+    <ul>
+      <li>Customer Support Agent · Code Generation con Claude Code · Multi-Agent Research System</li>
+      <li>Developer Productivity Tools · Claude Code para CI/CD · Structured Data Extraction</li>
+    </ul>
+    <div class="callout">La comunidad reporta un 7º scenario ("Conversational AI Patterns") y un 8º sin documentar. El programa cubre los 7 primeros — la Sesión 5 incluye el conversacional.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2><span class="num">07</span>Cómo funciona el programa</h2>
+    <table>
+      <tr><th>#</th><th>Sesión</th><th>Foco</th></tr>
+      <tr><td>0</td><td>Hoy — kickoff</td><td>Presentación, setup, baseline</td></tr>
+      <tr><td>1</td><td>Fundamentos agénticos</td><td>Agentic loops + tool design + MCP</td></tr>
+      <tr><td>2</td><td>Claude Code</td><td>CLAUDE.md, rules, skills, plan mode, CI/CD</td></tr>
+      <tr><td>3</td><td>Prompt engineering</td><td>tool_use + JSON schemas, few-shot, validación</td></tr>
+      <tr><td>4</td><td>Multi-agente</td><td>Coordinator-subagent, paralelismo, provenance</td></tr>
+      <tr><td>5</td><td>Contexto + Mock exam</td><td>Context, escalación, conversational + simulacro</td></tr>
+    </table>
+    <p class="sub">Cada sesión: 120 min · teoría compacta + hands-on intensivo + discusión de preguntas tipo exam.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2><span class="num">08</span>El capstone — Final Project Review Agent</h2>
+    <p class="lead">A lo largo de las 5 sesiones construimos <strong>un agente real</strong>: asiste a instructores de Bridge en la revisión de proyectos finales.</p>
+    <ul>
+      <li>Crece sesión a sesión: empieza siendo un loop con tools, termina siendo un sistema multi-agente con CI.</li>
+      <li>Hits los 7 scenarios del examen sin sentirse forzado.</li>
+      <li>Al cerrar el programa, queda <strong>desplegable de verdad</strong> — el aprendizaje se consolida durante meses.</li>
+    </ul>
+    <div class="callout">Filosofía del programa: <em>build-by-doing</em>. La teoría se ancla en código real, no en lecturas sueltas.</div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2><span class="num">09</span>Calendario</h2>
+    <table>
+      <tr><th>Semana</th><th>Touchpoint</th><th>Pre-work</th></tr>
+      <tr><td>0</td><td>Hoy — kickoff</td><td>—</td></tr>
+      <tr><td>1</td><td>Sesión 1</td><td>Academy + guía Cap 1-4 (~45 min)</td></tr>
+      <tr><td>2</td><td>Sesión 2</td><td>Academy + guía Cap 5, 13</td></tr>
+      <tr><td>3</td><td>Sesión 3</td><td>Academy + guía Cap 6, 7</td></tr>
+      <tr><td>4</td><td>Sesión 4</td><td>Academy + guía Cap 3, 8, 10, 12</td></tr>
+      <tr><td>5</td><td>Sesión 5 + mock final</td><td>Academy + guía Cap 9, 11</td></tr>
+      <tr><td>6</td><td>Examen real</td><td>Repaso de cheat-sheets</td></tr>
+    </table>
+    <p class="sub">Compromiso: 120 min/semana síncrono + ~45 min lectura + ~1h capstone.</p>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2><span class="num">10</span>Recursos del programa</h2>
+    <ul>
+      <li><strong>Anthropic Academy</strong> — 13 cursos oficiales gratuitos en Skilljar (<code>anthropic.skilljar.com</code>). La baseline teórica.</li>
+      <li><strong>Exam guide oficial</strong> — PDF de Anthropic con domain weights y sample questions.</li>
+      <li><strong>Guía companion</strong> — guía comunitaria con 13 capítulos + 88 preguntas de práctica. El libro de texto del programa.</li>
+      <li><strong>Repo capstone</strong> — donde construimos el Final Project Review Agent.</li>
+      <li><strong>Mock exams</strong> — baseline (hoy), mid-point, y final (Sesión 5).</li>
+    </ul>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2><span class="num">11</span>Ahora — Setup colectivo (15 min)</h2>
+    <p>Vamos a dejar a todos con el entorno listo. Seguid el <code>setup-guide.md</code>:</p>
+    <ol>
+      <li>Cuenta en <strong>Anthropic Academy</strong> (Skilljar).</li>
+      <li><strong>Claude Code</strong> instalado y funcionando.</li>
+      <li><strong>API key</strong> configurada (<code>ANTHROPIC_API_KEY</code>).</li>
+      <li>Acceso al <strong>repo capstone</strong> + branch propio.</li>
+      <li>Primer <strong>"hello world"</strong> con el SDK — verifica que todo conecta.</li>
+    </ol>
+    <div class="callout">Si compartimos el setup-guide 1-2 días antes, mucha gente llega con cuentas ya creadas y esto se acelera.</div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2><span class="num">12</span>Ahora — Baseline mock exam (15 min)</h2>
+    <p>12 preguntas tipo exam. Individual, sin discusión, sin presión.</p>
+    <ul>
+      <li><strong>No</strong> es una nota — es un punto de partida.</li>
+      <li>Cada uno apunta su score. El gap respecto a 8/12 es vuestro espacio de aprendizaje.</li>
+      <li>Al final del programa, el mock exam de la Sesión 5 medirá el progreso.</li>
+    </ul>
+    <div class="callout">Es normal y esperable sacar 4-7 / 12 hoy. El programa existe precisamente para cerrar ese gap.</div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2><span class="num">13</span>Pre-work para la Sesión 1</h2>
+    <p>Antes de la próxima sesión (~45 min de lectura):</p>
+    <ul>
+      <li><strong>Anthropic Academy:</strong> cursos "Claude 101", "Building Applications with the Claude API", "Introduction to MCP".</li>
+      <li><strong>Guía companion:</strong> Capítulos 1, 2, 3 (§3.1-3.2), 4 (§4.1-4.4) + Parte II §1.1, §2.1-2.3.</li>
+    </ul>
+    <p class="sub">No es obligatorio terminarlo todo, pero quien llega leído aprovecha mucho más el hands-on.</p>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide title">
+    <div class="kicker">Sesión Inicial · Cierre</div>
+    <h1>¿Preguntas?</h1>
+    <p class="meta">Próxima sesión: Fundamentos agénticos — agentic loops + tool design + MCP.<br>Nos vemos la semana que viene.</p>
+  </section>
+
+</div>
+
+<div class="chrome">
+  <span class="hint">← → o barra espaciadora para navegar · F para pantalla completa</span>
+  <span class="counter" id="counter">1 / 14</span>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var idx = 0;
+    var progress = document.getElementById('progress');
+    var counter = document.getElementById('counter');
+
+    function render() {
+      slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
+      progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+      counter.textContent = (idx + 1) + ' / ' + slides.length;
+      if (location.hash !== '#' + (idx + 1)) {
+        history.replaceState(null, '', '#' + (idx + 1));
+      }
+    }
+    function go(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      render();
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'Home') { go(0); }
+      else if (e.key === 'End') { go(slides.length - 1); }
+      else if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      var x = e.clientX / window.innerWidth;
+      if (x > 0.5) go(idx + 1); else go(idx - 1);
+    });
+    var fromHash = parseInt((location.hash || '').replace('#', ''), 10);
+    if (fromHash >= 1 && fromHash <= slides.length) idx = fromHash - 1;
+    render();
+  })();
+</script>
+</body>
+</html>
